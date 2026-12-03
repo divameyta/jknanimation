@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Mekanisme Solusi Mobile JKN</title>
+<style>
+  @font-face{font-family:Pop;font-weight:400;src:url(fonts/poppins-latin-400-normal.woff2) format('woff2')}
+  @font-face{font-family:Pop;font-weight:500;src:url(fonts/poppins-latin-500-normal.woff2) format('woff2')}
+  @font-face{font-family:Pop;font-weight:600;src:url(fonts/poppins-latin-600-normal.woff2) format('woff2')}
+  @font-face{font-family:Pop;font-weight:700;src:url(fonts/poppins-latin-700-normal.woff2) format('woff2')}
+  @font-face{font-family:Pop;font-weight:800;src:url(fonts/poppins-latin-800-normal.woff2) format('woff2')}
+  html,body{margin:0;padding:0;background:#F7F9DA;overflow:hidden}
+  canvas{display:block}
+</style>
+<script src="jadwal.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/* =========================================================================
+   Video animasi: MEKANISME SOLUSI - dari pasif menjadi proaktif (Mobile JKN)
+   Kelompok 2 - Hukum Telematika Kelas E - Fakultas Hukum Universitas Jember
+   Tema mengikuti poster kelompok: krem, hijau zaitun gelap, teal, kuning,
+   kartu membulat, bintang kilau, dan tokoh bergaya gambar garis.
+   render(t) deterministik (untuk perekaman frame).
+   ========================================================================= */
+const W = 1920, H = 1080, TAU = Math.PI * 2;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const F = 'Pop, sans-serif';
+const C = {
+  cream: '#F7F9DA', card: '#FBFCEC', line: '#C6CEB0', olive: '#2F3B24', olive2: '#44523A', teal: '#4C9B94', tealD: '#2D7C76',
+  tealL: '#D6EAE4', yel: '#FFC52E', yelD: '#E39B2D', soft: '#DFE7C8', red: '#C8463B', ink: '#1E2816', mute: '#66705B',
+  white: '#FFFFFF', skin: '#F4ECDE', shirt: '#E9E2D2', grey: '#B9BFAE'
+};
+const INK = C.ink;
+
+/* ---------- waktu ---------- */
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eio = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const eo = x => 1 - Math.pow(1 - clamp(x), 3);
+const pop = x => { x = clamp(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const pr = (t, a, d) => clamp((t - a) / d);
+
+/* ---------- primitif ---------- */
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function paint(fill, lw = 0, stroke = INK) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); }
+}
+function rbox(x, y, w, h, r, fill, lw = 0, stroke = INK) { rr(x, y, w, h, r); paint(fill, lw, stroke); }
+function circ(x, y, r, fill, lw = 0, stroke = INK) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); paint(fill, lw, stroke); }
+function ell(x, y, rx, ry, fill, lw = 0, stroke = INK) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); paint(fill, lw, stroke); }
+function seg(pts, w, col, cap = 'round') {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+  ctx.lineWidth = w; ctx.strokeStyle = col; ctx.lineCap = cap; ctx.lineJoin = 'round'; ctx.stroke();
+}
+function txt(s, x, y, o = {}) {
+  ctx.save(); ctx.globalAlpha *= (o.a ?? 1);
+  ctx.font = `${o.w ?? 600} ${o.s ?? 36}px ${F}`; ctx.textAlign = o.al ?? 'left'; ctx.textBaseline = 'alphabetic';
+  if (o.ls) ctx.letterSpacing = o.ls + 'px';
+  ctx.fillStyle = o.c ?? C.olive; ctx.fillText(s, x, y); ctx.restore();
+}
+function tw(s, size, w = 600) { ctx.font = `${w} ${size}px ${F}`; return ctx.measureText(s).width; }
+function lines(s, maxW, size, weight) {
+  ctx.font = `${weight} ${size}px ${F}`;
+  const out = [];
+  for (const para of s.split('\n')) {
+    let cur = '';
+    for (const word of para.split(' ')) {
+      const test = cur ? cur + ' ' + word : word;
+      if (ctx.measureText(test).width > maxW && cur) { out.push(cur); cur = word; } else cur = test;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function wrap(s, x, y, maxW, o = {}) {
+  const size = o.s ?? 30, wt = o.w ?? 500, lh = o.lh ?? size * 1.32;
+  const L = lines(s, maxW, size, wt);
+  L.forEach((ln, i) => txt(ln, x, y + i * lh, { ...o, s: size, w: wt }));
+  return L.length * lh;
+}
+function withA(a, fn) { if (a <= 0.001) return; ctx.save(); ctx.globalAlpha *= a; fn(); ctx.restore(); }
+function at(x, y, s, fn, rot = 0) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(s, s); fn(); ctx.restore(); }
+/* muncul memantul */
+function popIn(lt, st, x, y, fn, d = .55) { withA(eo(pr(lt, st, .25)), () => at(x, y, pop(pr(lt, st, d)), fn)); }
+/* muncul bergeser ke atas */
+function rise(lt, st, fn, dy = 40, d = .5) { const k = eo(pr(lt, st, d)); withA(k, () => { ctx.save(); ctx.translate(0, (1 - k) * dy); fn(); ctx.restore(); }); }
+
+/* ---------- komponen bergaya poster ---------- */
+function shadowBox(x, y, w, h, r) { rbox(x + 6, y + 9, w, h, r, 'rgba(47,59,36,.12)'); }
+/* kartu: light (krem bergaris), dark (zaitun), soft (hijau muda), teal (bingkai teal) */
+function card(x, y, w, h, kind = 'light', r = 30) {
+  shadowBox(x, y, w, h, r);
+  if (kind === 'dark') rbox(x, y, w, h, r, C.olive);
+  else if (kind === 'soft') rbox(x, y, w, h, r, C.soft, 4, '#B7C39C');
+  else if (kind === 'teal') rbox(x, y, w, h, r, C.card, 5, C.teal);
+  else if (kind === 'tealfill') rbox(x, y, w, h, r, C.teal);
+  else rbox(x, y, w, h, r, C.card, 4, C.line);
+}
+function num(x, y, n, o = {}) {
+  const r = o.r || 28;
+  circ(x, y, r, o.fill || C.teal);
+  txt(String(n), x, y + r * .36, { s: r * 1.05, w: 700, al: 'center', c: o.c || C.white });
+}
+function pill(x, y, label, o = {}) {
+  const s = o.s || 26, w = tw(label, s, o.w || 600) + s * 1.5, h = s * 1.75;
+  const x0 = o.al === 'left' ? x : o.al === 'right' ? x - w : x - w / 2;
+  rbox(x0, y - h / 2, w, h, h / 2, o.fill || C.card, o.lw ?? 0, o.stroke || C.line);
+  txt(label, x0 + w / 2, y + s * .36, { s, w: o.w || 600, al: 'center', c: o.c || C.olive });
+  return w;
+}
+function sparkle(x, y, s, t = 0, ph = 0) {
+  const k = .85 + .15 * Math.sin(t * 3 + ph);
+  at(x, y, s * k, () => {
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = i * TAU / 4 - Math.PI / 2, b = a + TAU / 8;
+      const [px, py] = [Math.cos(a) * 30, Math.sin(a) * 30];
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      ctx.quadraticCurveTo(Math.cos(b) * 5, Math.sin(b) * 5, Math.cos(a + TAU / 4) * 30, Math.sin(a + TAU / 4) * 30);
+    }
+    ctx.closePath(); paint('#FFD65C', 3.5, C.yelD);
+  }, Math.sin(t * .8 + ph) * .2);
+}
+function checkBadge(x, y, s = 1, col = C.teal) { at(x, y, s, () => { circ(0, 0, 26, col); seg([[-11, 0], [-3, 9], [12, -9]], 7, C.white); }); }
+function xBadge(x, y, s = 1, col = C.red) { at(x, y, s, () => { circ(0, 0, 26, col); seg([[-9, -9], [9, 9]], 7, C.white); seg([[9, -9], [-9, 9]], 7, C.white); }); }
+function arrow(x1, y1, x2, y2, col = C.olive, w = 6, o = {}) {
+  ctx.save();
+  if (o.dash) ctx.setLineDash(o.dash);
+  if (o.dashOff) ctx.lineDashOffset = o.dashOff;
+  seg([[x1, y1], [x2, y2]], w, col);
+  ctx.restore();
+  const a = Math.atan2(y2 - y1, x2 - x1), L = 10 + w * 2.4;
+  ctx.beginPath(); ctx.moveTo(x2 + Math.cos(a) * 4, y2 + Math.sin(a) * 4);
+  ctx.lineTo(x2 - Math.cos(a - .5) * L, y2 - Math.sin(a - .5) * L);
+  ctx.lineTo(x2 - Math.cos(a + .5) * L, y2 - Math.sin(a + .5) * L); ctx.closePath(); paint(col);
+}
+/* garis yang "tergambar" sampai k */
+function drawLine(x1, y1, x2, y2, k, col, w = 6, head = true) {
+  if (k <= 0) return;
+  const x = lerp(x1, x2, k), y = lerp(y1, y2, k);
+  if (head && k > .15) arrow(x1, y1, x, y, col, w); else seg([[x1, y1], [x, y]], w, col);
+}
+/* paket data berjalan di sepanjang garis */
+function packets(x1, y1, x2, y2, t, col, n = 3, sp = .6) {
+  for (let i = 0; i < n; i++) {
+    const k = ((t * sp + i / n) % 1);
+    withA(Math.sin(k * Math.PI), () => circ(lerp(x1, x2, k), lerp(y1, y2, k), 9, col, 3, C.white));
+  }
+}
+
+/* ---------- latar ---------- */
+function bgCream(t) {
+  ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H);
+  // gumpalan lembut seperti bokeh pada poster
+  const blobs = [[160, 120, 260, 'rgba(76,155,148,.10)'], [1780, 200, 300, 'rgba(120,170,110,.10)'], [1700, 980, 280, 'rgba(255,197,46,.10)'], [260, 1000, 240, 'rgba(76,155,148,.07)']];
+  for (const [x, y, r, c] of blobs) {
+    const g = ctx.createRadialGradient(x + Math.sin(t * .3) * 20, y, 0, x, y, r);
+    g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+function bgHero(t, x = 0, y = 0, w = W, h = H) {
+  ctx.save(); rr(x, y, w, h, 0); ctx.clip();
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, '#2B8582'); g.addColorStop(.55, '#5FA592'); g.addColorStop(1, '#A9CF9A');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  // kelopak bunga kabur (nuansa foto bunga di poster)
+  ctx.filter = 'blur(38px)';
+  const P = [[.62, .35, 230, .55], [.78, .62, 200, .45], [.48, .78, 170, .35], [.9, .2, 160, .35], [.25, .3, 140, .18]];
+  P.forEach(([px, py, r, a], i) => {
+    const cx = x + px * w + Math.sin(t * .25 + i) * 25, cy = y + py * h + Math.cos(t * .2 + i) * 18;
+    for (let k = 0; k < 5; k++) {
+      const an = k * TAU / 5 + t * .05 + i;
+      ctx.fillStyle = `rgba(248,250,236,${a})`;
+      ctx.beginPath(); ctx.ellipse(cx + Math.cos(an) * r * .55, cy + Math.sin(an) * r * .55, r * .5, r * .26, an, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = `rgba(255,220,120,${a * .8})`; ctx.beginPath(); ctx.arc(cx, cy, r * .16, 0, TAU); ctx.fill();
+  });
+  ctx.filter = 'none';
+  ctx.restore();
+}
+function tag(lt) {
+  withA(eo(pr(lt, .1, .4)), () => pill(70, 62, 'HUKUM TELEMATIKA E  |  K.2', { s: 22, w: 700, al: 'left', fill: C.card, lw: 3, stroke: C.olive }));
+}
+/* judul adegan: bagian pertama zaitun, bagian kedua teal */
+function title(lt, a, b, sub) {
+  rise(lt, .15, () => {
+    txt(a, 70, 168, { s: 58, w: 800, c: C.olive });
+    if (b) txt(b, 70 + tw(a + ' ', 58, 800), 168, { s: 58, w: 800, c: C.teal });
+    if (sub) txt(sub, 72, 212, { s: 26, w: 500, c: C.mute });
+  }, 30);
+}
+/* penanda 5 unsur perlindungan preventif */
+function progress(lt, active) {
+  withA(eo(pr(lt, .1, .4)), () => {
+    const x0 = 1260, y = 96;
+    txt('5 UNSUR PERLINDUNGAN PREVENTIF', 1540, 48, { s: 18, w: 700, al: 'center', c: C.mute, ls: 1 });
+    seg([[x0, y], [x0 + 4 * 140, y]], 5, C.line);
+    for (let i = 0; i < 5; i++) {
+      const on = active.includes(i + 1), done = (i + 1) < Math.min(...active);
+      const x = x0 + i * 140;
+      if (on) circ(x, y, 36 + Math.sin(lt * 4) * 2, 'rgba(255,197,46,.55)');
+      num(x, y, i + 1, { r: 26, fill: on ? C.teal : done ? C.olive2 : C.line, c: on || done ? C.white : C.mute });
+    }
+  });
+}
+
+/* ---------- tokoh bergaya gambar garis ---------- */
+function arm(pts, col = C.shirt, handCol = C.skin) {
+  seg(pts, 32, INK); seg(pts, 23, col);
+  const e = pts[pts.length - 1]; circ(e[0], e[1], 15, handCol, 4);
+}
+/* o: hair ('curly'|'short'|'hijab'|'bun'), shirt, mood ('happy'|'sad'|'shock'|'calm'), pose, t */
+function person(x, y, s, o = {}) {
+  const t = o.t || 0, bob = Math.sin(t * 2.2 + (o.ph || 0)) * 3;
+  at(x, y, s, () => {
+    ctx.translate(0, bob);
+    const shirt = o.shirt || C.shirt;
+    // rambut belakang
+    if (o.hair === 'curly') {
+      ctx.fillStyle = INK;
+      for (const [cx, cy, r] of [[-58, -150, 26], [-66, -118, 24], [-60, -88, 22], [56, -150, 24], [62, -122, 20], [-40, -255, 30], [0, -270, 32], [40, -255, 30], [-62, -215, 30], [62, -212, 28], [-66, -180, 26], [64, -180, 24]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); }
+    } else if (o.hair === 'hijab') {
+      ell(0, -190, 72, 92, o.hijab || C.teal, 4);
+      ctx.beginPath(); ctx.moveTo(-72, -170); ctx.quadraticCurveTo(-95, -60, -60, -40); ctx.lineTo(60, -40); ctx.quadraticCurveTo(95, -60, 72, -170); ctx.closePath(); paint(o.hijab || C.teal, 4);
+    } else if (o.hair === 'bun') {
+      circ(0, -272, 26, INK);
+    }
+    // badan
+    ctx.beginPath(); ctx.moveTo(-100, 0); ctx.lineTo(-92, -95); ctx.quadraticCurveTo(-85, -128, -45, -135); ctx.lineTo(45, -135); ctx.quadraticCurveTo(85, -128, 92, -95); ctx.lineTo(100, 0); ctx.closePath(); paint(shirt, 4.5);
+    if (o.collar !== false) { ctx.beginPath(); ctx.moveTo(-26, -135); ctx.lineTo(0, -100); ctx.lineTo(26, -135); paint(null, 4); }
+    if (o.lanyard) { seg([[-22, -132], [0, -70], [22, -132]], 4, C.teal); rbox(-16, -76, 32, 40, 5, C.white, 3); }
+    // leher & kepala
+    if (o.hair !== 'hijab') rbox(-15, -160, 30, 32, 6, C.skin, 4);
+    ell(0, -205, 49, 57, C.skin, 4.5);
+    // rambut depan
+    if (o.hair === 'curly') {
+      ctx.fillStyle = INK;
+      for (const [cx, cy, r] of [[-36, -250, 22], [-10, -262, 22], [18, -258, 22], [40, -240, 20], [-48, -228, 16]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); }
+    } else if (o.hair === 'short' || o.hair === 'bun') {
+      ctx.beginPath(); ctx.moveTo(-50, -205); ctx.quadraticCurveTo(-56, -272, 0, -268); ctx.quadraticCurveTo(54, -270, 50, -210);
+      ctx.quadraticCurveTo(30, -246, -6, -240); ctx.quadraticCurveTo(-36, -236, -50, -205); ctx.closePath(); paint(INK);
+    } else if (o.hair === 'hijab') {
+      ctx.beginPath(); ctx.ellipse(0, -205, 52, 60, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.lineWidth = 12; ctx.strokeStyle = o.hijab || C.teal; ctx.stroke();
+    }
+    // wajah
+    const m = o.mood || 'happy';
+    const blink = (Math.sin(t * 1.3 + (o.ph || 0)) > .985) ? .2 : 1;
+    ell(-17, -205, 5, 6 * blink, INK); ell(17, -205, 5, 6 * blink, INK);
+    withA(.35, () => { circ(-30, -186, 9, '#F2A08F'); circ(30, -186, 9, '#F2A08F'); });
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.lineCap = 'round';
+    if (m === 'happy') { ctx.beginPath(); ctx.arc(0, -190, 15, .15 * Math.PI, .85 * Math.PI); ctx.stroke(); }
+    else if (m === 'sad') { ctx.beginPath(); ctx.arc(0, -168, 13, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); seg([[-26, -224], [-10, -220]], 4, INK); seg([[26, -224], [10, -220]], 4, INK); }
+    else if (m === 'shock') { ell(0, -178, 8, 11, INK); }
+    else { seg([[-10, -178], [10, -178]], 4, INK); }
+    // lengan
+    const p = o.pose || 'down', sw = Math.sin(t * 6) * 18;
+    const L = [-86, -110], R = [86, -110];
+    if (p === 'down') { arm([L, [-104, -55], [-98, -8]], shirt); arm([R, [104, -55], [98, -8]], shirt); }
+    else if (p === 'thumb' || p === 'thumbs') {
+      arm([L, [-104, -55], [-98, -8]], shirt);
+      arm([R, [132, -120], [150, -200]], shirt); seg([[150, -214], [150, -238]], 9, INK);
+      if (p === 'thumbs') { ctx.save(); ctx.scale(-1, 1); arm([R, [132, -120], [150, -200]], shirt); seg([[150, -214], [150, -238]], 9, INK); ctx.restore(); }
+    } else if (p === 'wave') {
+      arm([L, [-104, -55], [-98, -8]], shirt); arm([R, [140, -130], [160 + sw * .5, -215]], shirt);
+    } else if (p === 'phone') {
+      arm([L, [-104, -55], [-98, -8]], shirt);
+      at(52, -118, 1, () => { rbox(-20, -36, 40, 68, 8, C.olive, 3); rbox(-14, -28, 28, 50, 4, o.screen || C.tealL); });
+      arm([R, [108, -40], [58, -92]], shirt);
+    } else if (p === 'paper') {
+      at(0, -82, 1, () => { for (let i = 3; i >= 0; i--) rbox(-62 + i * 3, -40 - i * 9, 124, 80, 6, C.white, 3.5); });
+      arm([L, [-104, -40], [-60, -72]], shirt); arm([R, [104, -40], [60, -72]], shirt);
+    } else if (p === 'letter') {
+      arm([L, [-104, -55], [-98, -8]], shirt);
+      at(118, -150, 1, () => envelope(0, 0, .8));
+      arm([R, [126, -78], [112, -132]], shirt);
+    } else if (p === 'magnifier') {
+      arm([L, [-104, -55], [-98, -8]], shirt);
+      at(150, -190, 1, () => { seg([[-14, 18], [-40, 50]], 12, INK); circ(0, 0, 30, 'rgba(214,234,228,.8)', 7); });
+      arm([R, [130, -90], [128, -166]], shirt);
+    } else if (p === 'point') {
+      arm([L, [-104, -55], [-98, -8]], shirt); arm([R, [150, -120], [196, -138]], shirt);
+    }
+  });
+}
+
+/* ---------- ikon ---------- */
+function envelope(x, y, s = 1, col = C.white) {
+  at(x, y, s, () => { rbox(-50, -34, 100, 68, 8, col, 4); seg([[-46, -28], [0, 6], [46, -28]], 4, INK); });
+}
+function bell(x, y, s = 1, ring = 0, col = C.yel) {
+  at(x, y, s, () => {
+    ctx.beginPath(); ctx.moveTo(-34, 22); ctx.quadraticCurveTo(-30, 12, -28, -8); ctx.quadraticCurveTo(-26, -40, 0, -42); ctx.quadraticCurveTo(26, -40, 28, -8); ctx.quadraticCurveTo(30, 12, 34, 22); ctx.closePath(); paint(col, 4);
+    circ(0, 30, 8, col, 4); circ(0, -46, 5, col, 3);
+    if (ring) withA(ring, () => { for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(0, -6, 52, sg > 0 ? -.5 : Math.PI - .5 + 0, sg > 0 ? .3 : Math.PI + .5); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); } });
+  }, ring ? Math.sin(ring * 30) * .25 * ring : 0);
+}
+function hospital(x, y, s = 1) {
+  at(x, y, s, () => {
+    rbox(-90, -110, 180, 150, 8, C.white, 4); rbox(-40, -150, 80, 50, 6, C.white, 4);
+    rbox(-10, -142, 20, 34, 3, C.red); rbox(-17, -135, 34, 20, 3, C.red);
+    for (const xx of [-65, -30, 15, 50]) rbox(xx, -80, 22, 22, 3, C.tealL, 3);
+    rbox(-18, -20, 36, 60, 4, C.teal, 3);
+  });
+}
+function dbIcon(x, y, s, col) {
+  at(x, y, s, () => {
+    for (let i = 2; i >= 0; i--) { rbox(-42, -40 + i * 26, 84, 30, 10, col, 4); }
+    ell(0, -40, 42, 13, col, 4);
+  });
+}
+function house(x, y, s = 1) {
+  at(x, y, s, () => {
+    rbox(-62, -60, 124, 90, 4, C.card, 4);
+    ctx.beginPath(); ctx.moveTo(-80, -56); ctx.lineTo(0, -116); ctx.lineTo(80, -56); ctx.closePath(); paint(C.olive2, 4);
+    rbox(-14, -18, 28, 48, 3, C.teal, 3);
+    seg([[44, -116], [44, -170]], 4, INK); rbox(44, -170, 34, 13, 0, '#D62828'); rbox(44, -157, 34, 13, 0, C.white, 0);
+    rr(44, -170, 34, 26, 0); paint(null, 2.5);
+  });
+}
+function smsBubble(x, y, s = 1) {
+  at(x, y, s, () => {
+    rbox(-60, -44, 120, 80, 22, C.white, 4);
+    ctx.beginPath(); ctx.moveTo(-26, 34); ctx.lineTo(-40, 58); ctx.lineTo(-4, 36); paint(C.white, 4); rbox(-30, 30, 30, 8, 0, C.white);
+    txt('SMS', 0, 10, { s: 30, w: 800, al: 'center', c: C.teal });
+  });
+}
+function gear(x, y, s = 1, t = 0, col = C.grey) {
+  at(x, y, s, () => {
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i * TAU / 16, r = i % 2 ? 34 : 44; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); paint(col, 4); circ(0, 0, 13, C.card, 4);
+  }, t);
+}
+function gavel(x, y, s = 1, rot = 0) {
+  at(x, y, s, () => { rbox(-8, -10, 16, 90, 6, '#B07A4A', 4); rbox(-46, -38, 92, 36, 10, '#8A5A33', 4); }, rot);
+}
+function columns(x, y, s = 1) {
+  at(x, y, s, () => {
+    ctx.beginPath(); ctx.moveTo(-70, -60); ctx.lineTo(0, -100); ctx.lineTo(70, -60); ctx.closePath(); paint(C.card, 4);
+    for (const xx of [-50, -17, 17, 50]) rbox(xx - 8, -56, 16, 70, 3, C.card, 3.5);
+    rbox(-76, 14, 152, 16, 3, C.card, 4);
+  });
+}
+function scales(x, y, s = 1, t = 0) {
+  at(x, y, s, () => {
+    const tl = Math.sin(t * 1.5) * .08;
+    seg([[0, 40], [0, -50]], 6, INK); rbox(-36, 36, 72, 12, 4, C.yel, 3.5);
+    ctx.save(); ctx.translate(0, -44); ctx.rotate(tl); seg([[-62, 0], [62, 0]], 6, INK);
+    for (const sx of [-62, 62]) { seg([[sx, 0], [sx - 18, 38]], 2.5, INK); seg([[sx, 0], [sx + 18, 38]], 2.5, INK); ctx.beginPath(); ctx.arc(sx, 38, 22, 0, Math.PI); paint(C.yel, 3.5); }
+    ctx.restore();
+  });
+}
+function shield(x, y, s = 1, col = C.teal) {
+  at(x, y, s, () => {
+    ctx.beginPath(); ctx.moveTo(0, -46); ctx.quadraticCurveTo(24, -34, 40, -36); ctx.quadraticCurveTo(42, 20, 0, 48); ctx.quadraticCurveTo(-42, 20, -40, -36); ctx.quadraticCurveTo(-24, -34, 0, -46); ctx.closePath(); paint(col, 4);
+    seg([[-14, 0], [-3, 12], [16, -12]], 7, C.white);
+  });
+}
+function docIcon(x, y, s = 1) {
+  at(x, y, s, () => {
+    ctx.beginPath(); ctx.moveTo(-44, -58); ctx.lineTo(24, -58); ctx.lineTo(44, -38); ctx.lineTo(44, 58); ctx.lineTo(-44, 58); ctx.closePath(); paint(C.white, 4);
+    for (let i = 0; i < 5; i++) seg([[-28, -30 + i * 18], [i % 2 ? 10 : 28, -30 + i * 18]], 5, i === 0 ? C.teal : C.line);
+  });
+}
+function clip(x, y, s = 1) {
+  at(x, y, s, () => {
+    ctx.beginPath(); ctx.moveTo(-60, 10); ctx.lineTo(40, -40); ctx.arc(44, -26, 15, -Math.PI / 2 - .3, Math.PI / 2 - .3); ctx.lineTo(-48, 30); ctx.arc(-50, 20, 9, Math.PI / 2, -Math.PI / 2 + .2);
+    ctx.lineTo(30, -18); ctx.lineWidth = 6; ctx.strokeStyle = '#7CCB72'; ctx.stroke();
+  }, -.15);
+}
+
+/* ---------- ponsel Mobile JKN ---------- */
+const PW = 360, PH = 720, SX = 22, SY = 70, SW = 316, SH = 590;
+function phone(x, y, s, fn, o = {}) {
+  at(x, y, s, () => {
+    if (o.shake) ctx.rotate(Math.sin(o.shake * 40) * .04 * o.shake);
+    rbox(8, 12, PW, PH, 52, 'rgba(47,59,36,.18)');
+    rbox(0, 0, PW, PH, 52, C.olive);
+    rbox(150, 22, 60, 9, 5, '#56634A');
+    rbox(SX, SY - 34, SW, SH + 34, 26, '#FAFBE3');
+    ctx.save(); rr(SX, SY - 34, SW, SH + 34, 26); ctx.clip();
+    rbox(SX, SY - 34, SW, 84, 0, C.teal);
+    txt('Mobile JKN', SX + SW / 2, SY + 20, { s: 30, w: 600, al: 'center', c: C.white });
+    ctx.translate(SX, SY + 50);
+    fn && fn();
+    ctx.restore();
+    rbox(130, PH - 34, 100, 9, 5, '#8E9A80');
+    if (o.dim) withA(o.dim, () => { rr(SX, SY - 34, SW, SH + 34, 26); ctx.fillStyle = 'rgba(30,40,22,.55)'; ctx.fill(); });
+  });
+}
+/* isi layar: kartu peserta + status */
+function screenCard(status, o = {}) {
+  rbox(18, 20, 280, 190, 18, C.soft, 3, '#BFC9A6');
+  txt('Kartu Peserta', 38, 62, { s: 24, w: 600, c: C.olive });
+  txt('Nama: Peserta PBI JK', 38, 98, { s: 18, w: 400, c: C.olive2 });
+  txt('Segmen: PBI APBN', 38, 124, { s: 18, w: 400, c: C.olive2 });
+  const col = status === 'AKTIF' ? C.teal : status === 'NONAKTIF' ? C.red : C.yelD;
+  pill(38, 172, status, { s: 20, w: 700, al: 'left', fill: col, c: C.white });
+}
+
+/* =========================================================================
+   ADEGAN
+   ========================================================================= */
+let CUES = [];
+const Q = i => (CUES[i] ? CUES[i].t : 1e9);
+const QE = i => (CUES[i] ? CUES[i].t + CUES[i].dur : 1e9);
+
+/* 1. Pembuka */
+function a1(lt, D) {
+  bgHero(lt);
+  // panel kaca
+  withA(eo(pr(lt, 0, .5)), () => { rbox(60, 70, 1060, 800, 34, 'rgba(255,255,255,.10)', 3, 'rgba(255,255,255,.35)'); });
+  withA(eo(pr(lt, .2, .4)), () => pill(110, 140, 'HUKUM TELEMATIKA E  |  K.2', { s: 24, w: 700, al: 'left', fill: C.card }));
+  const sw = eio(pr(lt, Q(1) + .2, .8)); // 0 = judul masalah, 1 = judul solusi
+  const T1 = ['STATUS', 'PBI JK-MU', 'NONAKTIF?'], T2 = ['DARI PASIF', 'MENJADI', 'PROAKTIF!'];
+  for (let i = 0; i < 3; i++) {
+    const y = 330 + i * 150, col = i === 2 ? C.yel : C.white;
+    const k1 = eo(pr(lt, .35 + i * .25, .5));
+    withA(k1 * (1 - sw), () => txt(T1[i], 110 - (1 - k1) * 40 - sw * 60, y, { s: 140, w: 800, c: col }));
+    withA(sw, () => txt(T2[i], 110 + (1 - sw) * 60, y, { s: 140, w: 800, c: col }));
+  }
+  withA(eo(pr(lt, 1.3, .4)) * (1 - sw), () => pill(110, 720, 'Hak Kesehatanmu Masih Dapat Dipulihkan', { s: 32, w: 700, al: 'left', fill: C.card }));
+  withA(sw, () => pill(110, 720, 'Mekanisme Solusi melalui Mobile JKN', { s: 32, w: 700, al: 'left', fill: C.card }));
+  withA(eo(pr(lt, 1.6, .4)), () => txt('Kelompok 2 · Hukum Telematika E · Fakultas Hukum Universitas Jember', 112, 820, { s: 24, w: 500, c: C.white }));
+  // ponsel
+  const pk = eo(pr(lt, .4, .8)), ring = pr(lt, Q(1) + .6, 1.2);
+  withA(pk, () => phone(1210, 110 + (1 - pk) * 80, 1, () => {
+    screenCard(sw > .5 ? 'PERLU DITINJAU' : 'NONAKTIF');
+    rbox(18, 230, 280, 120, 16, C.card, 3, C.line);
+    if (sw < .5) wrap('Kepesertaanmu dinonaktifkan oleh sistem. Cek alasannya & ajukan keberatan.', 34, 266, 250, { s: 17, w: 400, c: C.olive2, lh: 24 });
+    else wrap('Pemberitahuan H-30: alasan, data dasar, dan cara koreksi tersedia di sini.', 34, 266, 250, { s: 17, w: 400, c: C.olive2, lh: 24 });
+    rbox(18, 380, 280, 64, 32, C.yel);
+    txt(sw < .5 ? 'Ajukan Reaktivasi' : 'Ajukan Koreksi', 158, 421, { s: 22, w: 600, al: 'center', c: C.olive });
+    // spanduk notifikasi meluncur
+    const nb = eo(pr(lt, Q(1) + .5, .6));
+    if (nb > 0) at(0, -140 + nb * 140, 1, () => { rbox(10, -36, 296, 96, 18, C.white, 3, C.teal); bell(46, 12, .55, 0); txt('BPJS Kesehatan · H-30', 80, 0, { s: 17, w: 700, c: C.teal }); txt('Statusmu akan ditinjau.', 80, 26, { s: 16, w: 500, c: C.olive }); txt('Ajukan koreksi sekarang.', 80, 48, { s: 16, w: 500, c: C.olive }); });
+  }, { shake: ring > 0 && ring < 1 ? 1 - ring : 0 }));
+  // tokoh
+  withA(eo(pr(lt, .9, .5)), () => person(1720, 870, 1.15, { hair: 'curly', pose: 'paper', mood: sw > .5 ? 'happy' : 'shock', t: lt }));
+  [[1170, 150, .9, 0], [1650, 120, .7, 1], [1150, 760, .6, 2], [1860, 420, .55, 3]].forEach(([x, y, s, p]) => withA(eo(pr(lt, .8 + p * .2, .4)), () => sparkle(x, y, s, lt, p)));
+}
+
+/* 2. Masalah singkat */
+function a2(lt, D) {
+  bgCream(lt); tag(lt); title(lt, 'Apa yang', 'terjadi?', 'Latar masalah singkat: penonaktifan PBI JK 2026');
+  // kartu kiri: 11 juta
+  rise(lt, Q(0), () => {
+    card(70, 260, 560, 640, 'light');
+    const n = Math.round(11 * eo(pr(lt, Q(0) + .3, 2.2)));
+    txt(`${n} JUTA`, 350, 400, { s: 110, w: 800, al: 'center', c: C.olive });
+    txt('peserta PBI JK dinonaktifkan', 350, 450, { s: 28, w: 600, al: 'center', c: C.teal });
+    // kerumunan kecil
+    for (let i = 0; i < 18; i++) {
+      const cx = 140 + (i % 6) * 84, cy = 540 + Math.floor(i / 6) * 70;
+      const off = pr(lt, Q(0) + .8 + i * .1, .3);
+      ctx.fillStyle = off > .5 ? C.grey : C.teal;
+      ctx.beginPath(); ctx.arc(cx, cy - 22, 13, 0, TAU); ctx.fill(); rr(cx - 19, cy - 6, 38, 30, 12); ctx.fill();
+    }
+    withA(eo(pr(lt, Q(0) + 2, .4)), () => { pill(220, 770, 'Februari 2026', { s: 22, fill: C.soft }); pill(470, 770, 'desil DTSEN', { s: 22, fill: C.soft }); });
+    withA(eo(pr(lt, Q(0) + 2.6, .4)), () => pill(350, 840, 'Kepmensos 3/HUK/2026', { s: 22, fill: C.tealL }));
+  });
+  // ponsel pasif
+  const pk = eo(pr(lt, Q(1), .6));
+  withA(pk, () => {
+    phone(780, 250 + (1 - pk) * 60, .86, () => {
+      screenCard('NONAKTIF');
+      rbox(18, 230, 280, 120, 16, C.card, 3, C.line);
+      wrap('Status hanya tampil bila peserta membuka aplikasi.', 34, 266, 250, { s: 17, w: 400, c: C.olive2, lh: 24 });
+    }, { dim: .55 });
+    for (let i = 0; i < 3; i++) { const k = ((lt * .5 + i / 3) % 1); withA(Math.sin(k * Math.PI), () => txt('z', 1110 + k * 60 + i * 6, 330 - k * 120, { s: 34 + i * 10, w: 800, c: C.teal })); }
+    at(1100, 520, 1, () => { bell(0, 0, .9, 0, C.card); seg([[-40, -44], [40, 44]], 8, C.red); });
+    withA(eo(pr(lt, Q(1) + 1.2, .4)), () => pill(935, 890, 'PULL: peserta harus mengecek sendiri', { s: 22, fill: C.olive, c: C.card }));
+  });
+  // kartu kanan gelap
+  rise(lt, Q(2), () => {
+    card(1250, 260, 600, 600, 'dark');
+    hospital(1550, 470, 1.05);
+    const n = Math.round(12262 * eo(pr(lt, Q(2) + .2, 1.6)));
+    txt(n.toLocaleString('id-ID'), 1550, 610, { s: 96, w: 800, al: 'center', c: C.yel });
+    txt('pasien cuci darah ikut nonaktif', 1550, 660, { s: 28, w: 600, al: 'center', c: C.card });
+    txt('baru tahu saat sudah di rumah sakit', 1550, 702, { s: 24, w: 400, al: 'center', c: '#D6DDC4' });
+    withA(eo(pr(lt, Q(2) + 2.5, .4)), () => pill(1550, 790, 'Perlindungan hanya represif', { s: 26, w: 700, fill: C.yel, c: C.olive }));
+    popIn(lt, Q(2) + 1, 1700, 360, () => xBadge(0, 0, 1.2));
+  });
+}
+
+/* 3. Kerangka: preventif vs represif */
+function a3(lt, D) {
+  bgCream(lt); tag(lt); title(lt, 'Preventif atau', 'represif?', 'Teori perlindungan hukum Philipus M. Hadjon');
+  const lk = eo(pr(lt, Q(0), 1.2));
+  // garis waktu
+  withA(eo(pr(lt, Q(0), .3)), () => {
+    drawLine(140, 330, lerp(140, 1780, lk), 330, 1, C.olive, 6, true);
+    popIn(lt, Q(0) + .5, 960, 330, () => { circ(0, 0, 56, C.yel, 5, C.olive); gavel(0, -6, .55, -.6); });
+    withA(eo(pr(lt, Q(0) + .8, .3)), () => pill(960, 260, 'Keputusan berlaku', { s: 22, w: 700, fill: C.olive, c: C.card }));
+  });
+  // kartu preventif
+  rise(lt, Q(0) + 1.2, () => {
+    card(140, 400, 740, 260, 'teal');
+    txt('PREVENTIF', 180, 470, { s: 46, w: 800, c: C.teal });
+    txt('sebelum keputusan definitif', 180, 512, { s: 24, w: 600, c: C.mute });
+    wrap('Rakyat dapat mengajukan keberatan atau pendapat lebih dulu.', 180, 560, 360, { s: 25, w: 500, c: C.olive });
+  });
+  rise(lt, Q(0) + 2, () => {
+    card(1040, 400, 740, 260, 'dark');
+    txt('REPRESIF', 1080, 470, { s: 46, w: 800, c: C.yel });
+    txt('sesudah keputusan berlaku', 1080, 512, { s: 24, w: 600, c: '#C9D2B5' });
+    wrap('Penyelesaian sengketa setelah kerugian terjadi.', 1080, 560, 660, { s: 25, w: 500, c: C.card });
+  });
+  // stempel KOSONG, lalu diisi Mobile JKN
+  const fill = eo(pr(lt, Q(1) + 3, .7));
+  withA(eo(pr(lt, Q(1), .3)) * (1 - fill), () => at(700, 540, pop(pr(lt, Q(1), .5)), () => {
+    ctx.save(); ctx.setLineDash([14, 8]); rbox(-130, -44, 260, 88, 14, 'rgba(200,70,59,.12)', 5, C.red); ctx.restore();
+    txt('KOSONG', 0, 16, { s: 46, w: 800, al: 'center', c: C.red });
+  }, -.12));
+  withA(fill, () => {
+    at(705, 530, pop(pr(lt, Q(1) + 3, .6)), () => {
+      rbox(-150, -70, 300, 140, 24, C.teal);
+      at(-95, 0, .17, () => phone(-180, -360, 1, () => screenCard('AKTIF')));
+      txt('Dibangun di', 25, -10, { s: 24, w: 600, al: 'center', c: C.white });
+      txt('Mobile JKN', 25, 28, { s: 30, w: 800, al: 'center', c: C.yel });
+    });
+  });
+  // empat dasar hukum
+  withA(eo(pr(lt, Q(2), .4)), () => txt('Dasar kewajiban pemberitahuan', 140, 718, { s: 30, w: 700, c: C.olive }));
+  const L = [['Pasal 61 UU AP', 'menyampaikan keputusan'], ['Pasal 7 (2) f UU AP', 'hak untuk didengar'], ['Pasal 14 (1) f PP 71/2019', 'memberi tahu pemrosesan'], ['Pasal 5 UU PDP', 'hak atas informasi']];
+  L.forEach(([a, b], i) => rise(lt, Q(2) + .4 + i * .9, () => {
+    const x = 140 + i * 415;
+    card(x, 745, 395, 135, i % 2 ? 'soft' : 'light', 24);
+    num(x + 42, 812, i + 1, { r: 24 });
+    txt(a, x + 80, 800, { s: 23, w: 700, c: C.olive });
+    txt(b, x + 80, 836, { s: 21, w: 500, c: C.mute });
+  }, 30));
+}
+
+/* 4. Unsur 1: notifikasi aktif H-30 */
+function a4(lt, D) {
+  bgCream(lt); tag(lt); progress(lt, [1]); title(lt, 'Unsur 1:', 'Notifikasi aktif H-30', 'Dari pasif (pull) menjadi aktif (push)');
+  // diagram pull vs push
+  rise(lt, Q(0) + .3, () => {
+    card(70, 260, 600, 250, 'light', 26);
+    txt('DULU · PULL', 100, 305, { s: 24, w: 800, c: C.mute });
+    person(170, 495, .55, { hair: 'curly', mood: 'sad', t: lt });
+    phone(470, 320, .22, () => screenCard('NONAKTIF'), { dim: .5 });
+    arrow(250, 400, 440, 400, C.grey, 6);
+    txt('mencari sendiri', 345, 375, { s: 20, w: 600, al: 'center', c: C.mute });
+    xBadge(620, 300, .8);
+  });
+  rise(lt, Q(0) + 2.4, () => {
+    card(70, 540, 600, 250, 'teal', 26);
+    txt('SOLUSI · PUSH', 100, 585, { s: 24, w: 800, c: C.teal });
+    phone(120, 600, .22, () => screenCard('PERLU DITINJAU'));
+    person(560, 775, .55, { hair: 'curly', mood: 'happy', t: lt });
+    arrow(230, 680, 460, 680, C.teal, 6);
+    packets(230, 680, 450, 680, lt, C.yel, 3, .7);
+    txt('sistem memberi tahu', 345, 655, { s: 20, w: 600, al: 'center', c: C.teal });
+    checkBadge(620, 580, .8);
+  });
+  // kalender H-30
+  rise(lt, Q(0) + 4, () => {
+    card(70, 815, 600, 90, 'dark', 22);
+    txt('Paling lambat', 100, 870, { s: 26, w: 500, c: C.card });
+    txt('H-30', 300, 874, { s: 40, w: 800, c: C.yel });
+    txt('sebelum nonaktif', 430, 870, { s: 24, w: 500, c: C.card });
+  });
+  // ponsel tengah
+  const pk = eo(pr(lt, Q(0), .6)), detail = eio(pr(lt, Q(1), .6));
+  withA(pk, () => phone(740, 230, .93, () => {
+    if (detail < 1) withA(1 - detail, () => {
+      screenCard('AKTIF');
+      rbox(18, 230, 280, 120, 16, C.card, 3, C.line);
+      wrap('Status masih aktif. Ada pemberitahuan penting untukmu.', 34, 266, 250, { s: 17, w: 400, c: C.olive2, lh: 24 });
+      const nb = eo(pr(lt, Q(0) + 1.6, .6));
+      if (nb > 0) at(0, -150 + nb * 160, 1, () => { rbox(8, -36, 300, 120, 18, C.white, 3, C.teal); bell(44, 18, .55, pr(lt, Q(0) + 2.2, 1.2) < 1 ? 1 - pr(lt, Q(0) + 2.2, 1.2) : 0); txt('PEMBERITAHUAN · H-30', 78, 0, { s: 16, w: 800, c: C.teal }); wrap('Kepesertaan PBI JK-mu dijadwalkan nonaktif dalam 30 hari.', 78, 26, 220, { s: 15, w: 500, c: C.olive, lh: 20 }); });
+    });
+    if (detail > 0) withA(detail, () => {
+      txt('Rincian Pemberitahuan', 158, 46, { s: 22, w: 700, al: 'center', c: C.olive });
+      const R = [['Alasan', 'Peringkat desil DTSEN berubah'], ['Data dasar', 'Penghasilan, aset, tanggungan'], ['Langkah', 'Koreksi atau keberatan']];
+      R.forEach(([a, b], i) => withA(eo(pr(lt, Q(1) + .5 + i * 1.8, .4)), () => {
+        rbox(16, 74 + i * 108, 284, 94, 14, i === 2 ? C.tealL : C.soft);
+        num(46, 121 + i * 108, i + 1, { r: 17 });
+        txt(a, 74, 112 + i * 108, { s: 19, w: 700, c: C.olive }); txt(b, 74, 140 + i * 108, { s: 14, w: 500, c: C.olive2 });
+      }));
+      withA(eo(pr(lt, Q(1) + 4.5, .4)), () => {
+        rbox(16, 420, 284, 56, 28, C.yel); txt('Ajukan Koreksi', 158, 456, { s: 20, w: 700, al: 'center', c: C.olive });
+        rbox(16, 488, 284, 56, 28, C.white, 3, C.teal); txt('Ajukan Keberatan', 158, 524, { s: 20, w: 700, al: 'center', c: C.teal });
+      });
+    });
+  }, { shake: (() => { const r = pr(lt, Q(0) + 2.2, 1.2); return r > 0 && r < 1 ? 1 - r : 0; })() }));
+  // tiga isi notifikasi
+  const items = [['Alasan penonaktifan', 'mengapa status akan berubah'], ['Data dasar pemeringkatan', 'variabel yang menentukan desil'], ['Cara koreksi / keberatan', 'langkah & tenggat yang jelas']];
+  items.forEach(([a, b], i) => rise(lt, Q(1) + .5 + i * 1.8, () => {
+    card(1150, 250 + i * 140, 700, 118, 'light', 24);
+    num(1205, 309 + i * 140, i + 1);
+    txt(a, 1255, 300 + i * 140, { s: 28, w: 700, c: C.olive }); txt(b, 1255, 336 + i * 140, { s: 22, w: 500, c: C.mute });
+  }, 30));
+  rise(lt, Q(2), () => {
+    card(1150, 690, 700, 210, 'dark', 26);
+    txt('Pasal 94 ayat (2) PP 33/2026', 1190, 750, { s: 30, w: 800, c: C.yel });
+    wrap('Pengendali wajib memberi informasi memadai tentang teknologi keputusan otomatis dan konsekuensinya bagi subjek data.', 1190, 795, 620, { s: 23, w: 500, c: C.card, lh: 32 });
+  }, 30);
+  sparkle(700, 240, .5, lt, 1);
+}
+
+/* 5. Unsur 2: kanal alternatif */
+function a5(lt, D) {
+  bgCream(lt); tag(lt); progress(lt, [2]); title(lt, 'Unsur 2:', 'Kanal alternatif', 'Agar pemberitahuan menjangkau kelompok rentan');
+  // donat 22,6%
+  rise(lt, Q(0), () => {
+    card(70, 260, 620, 640, 'light');
+    const k = eo(pr(lt, Q(0) + .6, 1.8)), cx = 380, cy = 520;
+    ctx.beginPath(); ctx.arc(cx, cy, 160, 0, TAU); ctx.lineWidth = 56; ctx.strokeStyle = C.soft; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 160, -Math.PI / 2, -Math.PI / 2 + TAU * .226 * k); ctx.strokeStyle = C.teal; ctx.lineCap = 'butt'; ctx.stroke();
+    txt((22.6 * k).toFixed(1).replace('.', ',') + '%', cx, cy + 22, { s: 66, w: 800, al: 'center', c: C.olive });
+    txt('pengguna Mobile JKN', cx, 760, { s: 28, w: 700, al: 'center', c: C.teal });
+    txt('dari seluruh peserta JKN', cx, 798, { s: 24, w: 500, al: 'center', c: C.mute });
+    withA(eo(pr(lt, Q(0) + 3, .4)), () => pill(cx, 856, 'sisanya belum terjangkau aplikasi', { s: 21, fill: C.soft }));
+  });
+  // hub dan tiga kanal
+  const hk = eo(pr(lt, Q(1), .5));
+  withA(hk, () => {
+    const hx = 930, hy = 560;
+    const CH = [[1290, 330, 'Mobile JKN', 'notifikasi digital'], [1290, 560, 'SMS', 'untuk ponsel biasa'], [1290, 790, 'Surat tertulis', 'lewat desa / kelurahan']];
+    CH.forEach(([x, y, a, b], i) => {
+      const k = eo(pr(lt, Q(1) + .5 + i * .9, .6));
+      drawLine(hx + 70, hy, lerp(hx + 70, x - 90, k), lerp(hy, y, k), 1, C.teal, 6, true);
+      if (k >= 1) packets(hx + 70, hy, x - 90, y, lt + i, C.yel, 2, .5);
+      withA(k, () => {
+        card(x - 80, y - 82, 560, 164, i === 2 ? 'teal' : 'light', 26);
+        if (i === 0) phone(x - 50, y - 70, .19, () => screenCard('AKTIF'));
+        else if (i === 1) smsBubble(x - 5, y, .85);
+        else house(x - 5, y + 30, .62);
+        txt(a, x + 90, y - 6, { s: 32, w: 800, c: C.olive }); txt(b, x + 90, y + 32, { s: 22, w: 500, c: C.mute });
+        if (i === 2) person(x + 410, y + 78, .42, { hair: 'hijab', pose: 'letter', mood: 'happy', t: lt, lanyard: true });
+        else withA(eo(pr(lt, Q(1) + 1.2 + i * .9, .3)), () => checkBadge(x + 440, y, .9));
+      });
+    });
+    at(hx, hy, pop(pr(lt, Q(1), .6)), () => { circ(0, 0, 80, C.olive); bell(0, 4, 1.1, pr(lt, Q(1) + .3, 1) < 1 ? 1 - pr(lt, Q(1) + .3, 1) : 0); });
+    txt('Pemberitahuan', hx, hy + 120, { s: 24, w: 700, al: 'center', c: C.olive });
+  });
+  rise(lt, Q(1) + 4.5, () => { rbox(745, 735, 370, 120, 24, C.yel, 4, C.olive); txt('UU Pelayanan Publik', 930, 785, { s: 26, w: 800, al: 'center', c: C.olive }); txt('perlakuan khusus kelompok rentan', 930, 822, { s: 19, w: 600, al: 'center', c: C.olive }); });
+}
+
+/* 6. Unsur 3: pengecualian otomatis katastropik */
+function a6(lt, D) {
+  bgCream(lt); tag(lt); progress(lt, [3]); title(lt, 'Unsur 3:', 'Pengecualian otomatis', 'dan masa tenggang bagi pasien katastropik');
+  // daftar peserta yang disaring
+  const rows = [['Peserta A', 'desil 6', 0], ['Peserta B', 'cuci darah', 1], ['Peserta C', 'desil 7', 0], ['Peserta D', 'kemoterapi', 1], ['Peserta E', 'desil 6', 0]];
+  rise(lt, Q(0), () => {
+    card(70, 260, 700, 600, 'light');
+    txt('Daftar rencana penonaktifan', 110, 316, { s: 26, w: 700, c: C.olive });
+    const scan = pr(lt, Q(0) + 1, 4);
+    rows.forEach(([n, d, kat], i) => {
+      const y = 350 + i * 96, hit = scan * 5 > i + .5;
+      rbox(100, y, 640, 80, 16, hit && kat ? C.tealL : C.white, 3, hit && kat ? C.teal : C.line);
+      ctx.fillStyle = kat && hit ? C.teal : C.grey; ctx.beginPath(); ctx.arc(140, y + 30, 13, 0, TAU); ctx.fill(); rr(122, y + 44, 36, 24, 10); ctx.fill();
+      txt(n, 180, y + 36, { s: 24, w: 700, c: C.olive }); txt(d, 180, y + 64, { s: 19, w: 500, c: kat ? C.red : C.mute });
+      if (hit) withA(eo(pr(lt, Q(0) + 1 + (i + .5) * .8, .3)), () => {
+        if (kat) { shield(530, y + 40, .62); txt('DIKECUALIKAN', 650, y + 36, { s: 17, w: 800, al: 'center', c: C.teal }); txt('+ masa tenggang', 650, y + 60, { s: 15, w: 600, al: 'center', c: C.teal }); }
+        else txt('ditinjau biasa', 660, y + 48, { s: 18, w: 500, al: 'center', c: C.mute });
+      });
+    });
+    if (scan > 0 && scan < 1) { ctx.fillStyle = 'rgba(255,197,46,.35)'; ctx.fillRect(100, 350 + scan * 480 - 6, 640, 12); }
+  });
+  // sistem penghubung
+  const nk = eo(pr(lt, Q(1), .5));
+  withA(nk, () => {
+    const hx = 1330, hy = 620;
+    const DB = [[1000, 400, 'Kemensos', 'DTSEN', C.soft], [1700, 400, 'Kemenkes', 'data kesehatan', C.tealL], [1700, 805, 'BPJS', 'data klaim', C.yel]];
+    DB.forEach(([x, y, a, b, col], i) => {
+      const k = eo(pr(lt, Q(1) + .3 + i * .6, .5));
+      withA(k, () => {
+        seg([[x, y], [hx, hy]], 6, C.olive2); packets(x, y, hx, hy, lt + i * .3, C.teal, 2, .6); packets(hx, hy, x, y, lt + .5 + i * .3, C.yelD, 1, .6);
+        at(x, y, pop(pr(lt, Q(1) + .3 + i * .6, .5)), () => { circ(0, 0, 78, C.card, 4, C.line); dbIcon(0, 6, .8, col); });
+        if (i === 2) { txt(a, x - 100, y - 4, { s: 26, w: 800, al: 'right', c: C.olive }); txt(b, x - 100, y + 26, { s: 20, w: 500, al: 'right', c: C.mute }); } else { txt(a, x, y + 112, { s: 26, w: 800, al: 'center', c: C.olive }); txt(b, x, y + 140, { s: 20, w: 500, al: 'center', c: C.mute }); }
+      });
+    });
+    at(hx, hy, pop(pr(lt, Q(1), .6)), () => {
+      rbox(-170, -66, 340, 132, 30, C.olive);
+      txt('Sistem Penghubung', 0, -10, { s: 26, w: 700, al: 'center', c: C.card });
+      txt('Layanan Pemerintah', 0, 22, { s: 26, w: 700, al: 'center', c: C.card });
+      txt('standar interoperabilitas SPBE', 0, 50, { s: 15, w: 500, al: 'center', c: C.yel });
+    });
+    // hub memberi masukan ke daftar
+    withA(eo(pr(lt, Q(1) + 2.5, .5)), () => arrow(hx - 175, hy, 790, hy, C.teal, 6, { dash: [14, 10], dashOff: -lt * 40 }));
+  });
+  // prinsip
+  const bk = eo(pr(lt, Q(2), .5));
+  withA(bk, () => at(1330, 236, pop(pr(lt, Q(2), .6)), () => {
+    rbox(-470, -48, 940, 96, 48, C.yel, 4, C.olive);
+    txt('“Layani dahulu, verifikasi kemudian”', 0, 13, { s: 36, w: 800, al: 'center', c: C.olive });
+  }));
+}
+
+/* 7. Unsur 4 & 5: peninjauan manusia + riwayat & rekam jejak audit */
+function a7(lt, D) {
+  bgCream(lt); tag(lt); progress(lt, [4, 5]); title(lt, 'Unsur 4 & 5:', 'Manusia dan jejak audit', 'Keputusan tidak boleh sepenuhnya ditentukan mesin');
+  // unsur 4
+  rise(lt, Q(0), () => {
+    card(70, 260, 820, 640, 'light');
+    num(120, 310, 4); txt('Peninjauan oleh manusia', 165, 322, { s: 30, w: 800, c: C.olive });
+    // mesin pemrofilan
+    rbox(110, 370, 300, 150, 22, C.soft, 3, '#B7C39C');
+    gear(170, 445, .8, lt * .8); txt('Pemrofilan', 300, 432, { s: 24, w: 700, al: 'center', c: C.olive }); txt('otomatis', 300, 462, { s: 20, w: 500, al: 'center', c: C.mute });
+    arrow(420, 445, 510, 445, C.olive2, 5);
+    withA(eo(pr(lt, Q(0) + .8, .4)), () => { rbox(520, 395, 330, 100, 20, C.white, 3, C.red); txt('Rekomendasi:', 685, 435, { s: 20, w: 600, al: 'center', c: C.mute }); txt('NONAKTIF', 685, 474, { s: 30, w: 800, al: 'center', c: C.red }); });
+    // peserta keberatan
+    withA(eo(pr(lt, Q(0) + 1.8, .4)), () => {
+      person(210, 870, .82, { hair: 'curly', mood: 'calm', t: lt, pose: 'point' });
+      rbox(110, 545, 250, 70, 20, C.white, 3, C.olive); txt('Saya keberatan!', 235, 590, { s: 22, w: 700, al: 'center', c: C.olive });
+    });
+    withA(eo(pr(lt, Q(0) + 3, .4)), () => {
+      person(690, 870, .82, { hair: 'short', mood: 'happy', t: lt, pose: 'magnifier', shirt: C.tealL, lanyard: true, ph: 1 });
+      pill(470, 650, 'ditinjau petugas', { s: 22, w: 700, fill: C.teal, c: C.white });
+    });
+    withA(eo(pr(lt, Q(0) + 4.5, .4)), () => { rbox(520, 395, 330, 100, 20, C.white, 4, C.teal); txt('Keputusan akhir:', 685, 435, { s: 20, w: 600, al: 'center', c: C.mute }); txt('DITINJAU ✓', 685, 474, { s: 30, w: 800, al: 'center', c: C.teal }); });
+  });
+  // unsur 5: riwayat status di ponsel
+  const pk = eo(pr(lt, Q(1), .6));
+  withA(pk, () => {
+    phone(950, 240, .9, () => {
+      txt('Riwayat Status', 158, 44, { s: 24, w: 700, al: 'center', c: C.olive });
+      const E = [['01-12-2025', 'Aktif · PBI APBN', 'dasar: DTSEN · Kemensos'], ['02-01-2026', 'Notifikasi H-30 terkirim', 'oleh: sistem BPJS'], ['08-01-2026', 'Keberatan diajukan', 'oleh: peserta'], ['15-01-2026', 'Ditinjau petugas', 'oleh: Dinas Sosial'], ['20-01-2026', 'Status tetap aktif', 'tercatat di audit trail']];
+      seg([[40, 80], [40, 80 + 4 * 104]], 4, C.line);
+      E.forEach(([d, a, b], i) => withA(eo(pr(lt, Q(1) + .6 + i * 1.2, .4)), () => {
+        const y = 80 + i * 104;
+        circ(40, y, 12, i === 4 ? C.teal : i === 2 ? C.yel : C.olive2, 3, C.white);
+        txt(d, 66, y - 8, { s: 15, w: 600, c: C.mute }); txt(a, 66, y + 18, { s: 19, w: 700, c: C.olive }); txt(b, 66, y + 42, { s: 15, w: 500, c: C.teal });
+      }));
+    });
+    withA(eo(pr(lt, Q(1) + 1, .4)), () => { num(1307, 300, 5, { r: 28, fill: C.yel, c: C.olive }); });
+  });
+  rise(lt, Q(1) + 2, () => { card(1340, 260, 520, 130, 'dark', 24); txt('Rekam jejak audit', 1380, 314, { s: 30, w: 800, c: C.yel }); txt('Pasal 22 PP 71/2019', 1380, 354, { s: 24, w: 500, c: C.card }); });
+  const Qs = ['Kapan status berubah?', 'Atas dasar data apa?', 'Oleh lembaga mana?'];
+  Qs.forEach((q, i) => rise(lt, Q(2) + i * 1.2, () => {
+    card(1340, 420 + i * 125, 520, 100, i % 2 ? 'soft' : 'light', 22);
+    checkBadge(1395, 470 + i * 125, .9); txt(q, 1440, 480 + i * 125, { s: 26, w: 700, c: C.olive });
+  }, 30));
+}
+
+/* 8. Jalur pemulihan hak: tangga empat anak tangga */
+function a8(lt, D) {
+  bgCream(lt); tag(lt); title(lt, 'Jalur', 'pemulihan hak', 'Jika hak terlanjur hilang: dari yang paling cepat hingga pengadilan');
+  const S = [
+    { top: 570, kind: 'tealfill', no: 1, h: 'Reaktivasi', c: C.white, sub: C.white, items: [['Katastropik: otomatis, tanpa permohonan', 0], ['Lainnya: koreksi data via Mobile JKN', 1], ['Tenggat dihitung sejak notifikasi', 1]] },
+    { top: 470, kind: 'soft', no: 2, h: 'Upaya administratif', c: C.olive, sub: C.olive2, items: [['Keberatan ke pejabat: 21 hari kerja', 0], ['Banding ke atasan pejabat', 0], ['Keberatan keputusan otomatis (Pasal 10 UU PDP): wajib campur tangan manusia', 0]] },
+    { top: 370, kind: 'teal', no: 3, h: 'Lembaga eksternal', c: C.olive, sub: C.olive2, items: [['Ombudsman RI: dugaan maladministrasi, rekomendasi wajib dilaksanakan', 0], ['Komisi Informasi: sengketa informasi dasar & kriteria', 0]] },
+    { top: 270, kind: 'dark', no: 4, h: 'Litigasi', c: C.yel, sub: C.card, items: [['PTUN: pembatalan keputusan (90 hari)', 0], ['Perbuatan melanggar hukum oleh pemerintah', 0], ['Ganti rugi menurut UU PDP', 0], ['Gugatan perwakilan kelompok', 0], ['Uji materiil Permensos ke MA', 0]] }
+  ];
+  const starts = [Q(0), Q(2), Q(3), Q(4)];
+  S.forEach((s, i) => {
+    const x = 70 + i * 452, w = 430, st = starts[i];
+    rise(lt, st, () => {
+      card(x, s.top, w, 905 - s.top, s.kind, 26);
+      num(x + 44, s.top + 48, s.no, { r: 26, fill: s.kind === 'tealfill' ? C.card : s.kind === 'dark' ? C.yel : C.teal, c: s.kind === 'tealfill' || s.kind === 'dark' ? C.olive : C.white });
+      txt(s.h, x + 84, s.top + 58, { s: 27, w: 800, c: s.c });
+      let y = s.top + 108;
+      s.items.forEach(([it, late], j) => {
+        const t0 = (late && i === 0 ? Q(1) + (j - 1) * 1.6 : st + .5 + j * (i === 3 ? .9 : 1.4));
+        withA(eo(pr(lt, t0, .4)), () => {
+          circ(x + 34, y - 8, 6, s.kind === 'dark' ? C.yel : s.kind === 'tealfill' ? C.yel : C.teal);
+          y += wrap(it, x + 52, y, w - 76, { s: 21, w: 500, c: s.sub, lh: 28 }) + 10;
+        });
+        if (eo(pr(lt, t0, .4)) <= 0.001) y += 0;
+      });
+    }, 60, .6);
+  });
+  // tokoh menapaki tangga
+  let step = 0; for (let i = 0; i < 4; i++) if (lt >= starts[i] + .3) step = i;
+  const prevStep = Math.max(0, step - 1), hop = eio(pr(lt, starts[step] + .3, .7));
+  const px = lerp(70 + prevStep * 452 + 215, 70 + step * 452 + 215, step ? hop : 1) + 150;
+  const py = lerp(S[prevStep].top, S[step].top, step ? hop : 1) - (step ? Math.sin(hop * Math.PI) * 60 : 0);
+  withA(eo(pr(lt, Q(0) + .6, .4)), () => person(px, py + 4, .42, { hair: 'curly', mood: 'happy', t: lt, pose: step === 3 ? 'thumb' : 'down' }));
+  // rekam jejak audit sebagai alat bukti utama
+  const ak = eo(pr(lt, Q(5), .5));
+  withA(ak, () => {
+    for (let i = 0; i < 4; i++) { ctx.save(); ctx.setLineDash([10, 10]); ctx.lineDashOffset = -lt * 30; seg([[600, 330], [70 + i * 452 + 215, S[i].top - 6]], 4, C.yelD); ctx.restore(); }
+    at(470, 330, pop(pr(lt, Q(5), .6)), () => {
+      rbox(-200, -70, 400, 140, 28, C.yel, 4, C.olive);
+      docIcon(-140, 0, .8);
+      txt('Rekam jejak audit', 40, -8, { s: 27, w: 800, al: 'center', c: C.olive });
+      txt('= alat bukti utama', 40, 30, { s: 24, w: 600, al: 'center', c: C.olive });
+    });
+  });
+}
+
+/* 9. Rekomendasi */
+function a9(lt, D) {
+  bgCream(lt); tag(lt); title(lt, 'Empat', 'rekomendasi', 'Agar mekanisme solusi benar-benar berjalan');
+  rise(lt, Q(0), () => {
+    card(70, 250, 1780, 660, 'dark', 34);
+    txt('Siapa melakukan apa?', 120, 320, { s: 36, w: 700, c: C.card });
+    clip(1740, 300, 1);
+  });
+  const R = [
+    ['Menteri Sosial', 'Revisi Permensos 3/2026: pemberitahuan langsung H-30, tenggat reaktivasi sejak notifikasi, DPIA sebelum pemutakhiran data massal.', Q(1)],
+    ['Kemensos · Kemenkes · BPJS', 'Perjanjian pengendali data bersama (Pasal 18 UU PDP; Pasal 11 ayat (2) PP 33/2026) dan pertukaran data lewat Sistem Penghubung.', Q(1) + 3.2],
+    ['BPJS Kesehatan', 'Mobile JKN: notifikasi aktif, riwayat status, koreksi data, keberatan, serta rekam jejak audit (Pasal 22 PP 71/2019).', Q(2)],
+    ['Pemerintah', 'Mempercepat pembentukan lembaga pelindungan data pribadi yang independen untuk mengawasi dan menegakkan sanksi.', Q(2) + 3.2]
+  ];
+  R.forEach(([a, b, st], i) => rise(lt, st, () => {
+    const x = 120 + (i % 2) * 870, y = 380 + Math.floor(i / 2) * 250;
+    circ(x + 34, y + 30, 32, C.card); txt(String(i + 1), x + 34, y + 42, { s: 32, w: 700, al: 'center', c: C.olive });
+    txt(a, x + 90, y + 40, { s: 30, w: 700, c: C.yel });
+    wrap(b, x + 90, y + 84, 700, { s: 23, w: 400, c: C.card, lh: 33 });
+  }, 30));
+}
+
+/* 10. Penutup */
+function a10(lt, D) {
+  bgCream(lt);
+  bgHero(lt, 0, 0, W, 560);
+  withA(eo(pr(lt, 0, .4)), () => pill(70, 62, 'HUKUM TELEMATIKA E  |  K.2', { s: 22, w: 700, al: 'left', fill: C.card }));
+  rise(lt, .2, () => {
+    txt('DARI PASIF', 70, 250, { s: 120, w: 800, c: C.white });
+    txt('MENJADI PROAKTIF', 70, 380, { s: 120, w: 800, c: C.yel });
+  });
+  withA(eo(pr(lt, Q(0) + 1.5, .4)), () => pill(70, 470, 'Hak kesehatan dilindungi sebelum hilang, bukan sesudahnya', { s: 30, w: 700, al: 'left', fill: C.card }));
+  withA(eo(pr(lt, .6, .5)), () => phone(1480, 60, .62, () => { screenCard('AKTIF'); rbox(18, 230, 280, 120, 16, C.card, 3, C.line); wrap('Status aktif. Riwayat & audit trail dapat dilihat kapan saja.', 34, 266, 250, { s: 17, w: 400, c: C.olive2, lh: 24 }); }));
+  [[1400, 110, .7, 0], [1820, 300, .6, 1], [1380, 470, .5, 2]].forEach(([x, y, s, p]) => sparkle(x, y, s, lt, p));
+  // spanduk ala poster
+  rise(lt, Q(1), () => {
+    rbox(70, 600, 1780, 210, 40, C.olive);
+    rbox(70, 790, 1780, 30, 15, C.teal);
+    txt('PASTIKAN PBI JK-MU AKTIF', 960, 700, { s: 76, w: 800, al: 'center', c: C.card });
+    txt('demi akses kesehatan yang terjamin', 960, 760, { s: 34, w: 400, al: 'center', c: C.card });
+    person(230, 790, .62, { hair: 'bun', pose: 'thumbs', mood: 'happy', t: lt, shirt: C.card });
+    person(1700, 790, .62, { hair: 'short', pose: 'thumb', mood: 'happy', t: lt, ph: 2 });
+  }, 50, .6);
+  withA(eo(pr(lt, Q(1) + 1, .5)), () => {
+    txt('Kelompok 2 · Ana Alifta · Andi Jibril Paletteri Hidayat · Dandi Febrian Munthe · Detta Ayla Aura · Diva Meyta Priliana · Irham Firmansyah', 960, 862, { s: 20, w: 600, al: 'center', c: C.olive });
+    txt('Sumber: makalah Kelompok 2; UU 27/2022 (PDP); UU 30/2014 (AP); UU 25/2009; PP 71/2019; PP 33/2026; Permensos 3/2026. Tampilan aplikasi hanya ilustrasi.', 960, 896, { s: 17, w: 400, al: 'center', c: C.mute });
+  });
+}
+
+/* ---------- jadwal ---------- */
+let TIM = window.JADWAL || { total: 100, adegan: Array.from({ length: 10 }, (_, i) => ({ mulai: i * 10, dur: 10, cue: [] })) };
+let SUBS = window.SUBS0 || [];
+window.setTiming = j => { TIM = j; };
+window.setSubs = s => { SUBS = s; };
+const FN = [a1, a2, a3, a4, a5, a6, a7, a8, a9, a10];
+
+function subtitle(t) {
+  const s = SUBS.find(x => t >= x[0] && t < x[1]);
+  if (!s) return;
+  const a = Math.min(eo((t - s[0]) / .15), eo((s[1] - t) / .15));
+  withA(a, () => {
+    const L = lines(s[2], 1560, 34, 500);
+    const h = L.length * 46 + 28;
+    let w = 0; ctx.font = `500 34px ${F}`; L.forEach(l => w = Math.max(w, ctx.measureText(l).width));
+    rr(960 - w / 2 - 34, 1056 - h, w + 68, h, 24); ctx.fillStyle = 'rgba(47,59,36,.93)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = C.yel; ctx.stroke();
+    L.forEach((l, i) => txt(l, 960, 1056 - h + 14 + 36 + i * 46 - 4, { s: 34, w: 500, c: C.card, al: 'center' }));
+  });
+}
+function drawScene(i, lt) { CUES = TIM.adegan[i].cue || []; ctx.save(); FN[i](lt, TIM.adegan[i].dur); ctx.restore(); }
+
+function render(t) {
+  const T = TIM.total;
+  t = clamp(t, 0, T - 1e-3);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H);
+  let i = TIM.adegan.findIndex(a => t >= a.mulai && t < a.mulai + a.dur); if (i < 0) i = TIM.adegan.length - 1;
+  const A = TIM.adegan[i], lt = t - A.mulai;
+  drawScene(i, lt);
+  // transisi: tirai krem tipis saat pergantian adegan
+  if (i > 0 && lt < .45) { ctx.save(); ctx.globalAlpha = 1 - eo(lt / .45); ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  if (A.dur - lt < .3 && i < TIM.adegan.length - 1) { ctx.save(); ctx.globalAlpha = 1 - (A.dur - lt) / .3; ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  // pudar ke gelap di akhir video
+  if (i === TIM.adegan.length - 1 && A.dur - lt < .8) { ctx.save(); ctx.globalAlpha = 1 - (A.dur - lt) / .8; ctx.fillStyle = C.olive; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  else subtitle(t);
+}
+
+window.render = render;
+Object.defineProperty(window, 'TOTAL', { get: () => TIM.total });
+window.ready = Promise.all([400, 500, 600, 700, 800].map(w => document.fonts.load(`${w} 40px Pop`)));
+const qs = new URLSearchParams(location.search);
+if (!qs.has('capture')) {
+  window.ready.then(() => {
+    if (qs.has('t')) render(parseFloat(qs.get('t')));
+    else { const st = performance.now(); const loop = () => { render(((performance.now() - st) / 1000) % TIM.total); requestAnimationFrame(loop); }; loop(); }
+  });
+}
+</script>
+</body>
+</html>

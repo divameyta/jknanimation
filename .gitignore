@@ -2,3 +2,4 @@ output/_*
 *.wav
 node_modules/
 hukum_internasional/output/_*
+solusi_mobile_jkn/output/_*

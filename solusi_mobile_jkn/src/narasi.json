@@ -1,0 +1,185 @@
+{
+ "_keterangan": "Narasi per adegan. 'sub' = teks subtitle; 'tts' = ejaan fonetis untuk suara (Piper TTS). 'durasi' = durasi minimum adegan (detik); adegan diperpanjang bila narasinya lebih panjang.",
+ "adegan": [
+  {
+   "nama": "Pembuka",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Status PBI JK-mu tiba-tiba nonaktif, padahal tidak ada kabar apa pun?",
+     "tts": "Status pe be i je ka-mu tiba-tiba nonaktif, padahal tidak ada kabar apa pun?"
+    },
+    {
+     "sub": "Inilah mekanisme solusi dari makalah Kelompok 2: mengubah Mobile JKN dari pasif menjadi proaktif.",
+     "tts": "Inilah mekanisme solusi dari makalah Kelompok dua: mengubah Mobail je ka en, dari pasif, menjadi proaktif."
+    }
+   ]
+  },
+  {
+   "nama": "Masalah singkat",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Februari 2026, sekitar 11 juta peserta PBI JK dinonaktifkan lewat Kepmensos 3/HUK/2026, berdasarkan peringkat desil DTSEN.",
+     "tts": "Februari dua ribu dua puluh enam, sekitar sebelas juta peserta pe be i je ka dinonaktifkan lewat Kepmensos nomor tiga, berdasarkan peringkat desil de te es e en."
+    },
+    {
+     "sub": "Tanpa pemberitahuan langsung. Mobile JKN hanya pasif, menunggu peserta membukanya sendiri.",
+     "tts": "Tanpa pemberitahuan langsung. Mobail je ka en hanya pasif, menunggu peserta membukanya sendiri."
+    },
+    {
+     "sub": "Akibatnya, 12.262 pasien cuci darah baru tahu jaminannya hilang saat sudah di rumah sakit.",
+     "tts": "Akibatnya, dua belas ribu dua ratus enam puluh dua pasien cuci darah, baru tahu jaminannya hilang saat sudah di rumah sakit."
+    }
+   ]
+  },
+  {
+   "nama": "Kerangka solusi",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Menurut Hadjon, perlindungan hukum ada dua: preventif sebelum keputusan berlaku, dan represif sesudahnya.",
+     "tts": "Menurut Hadjon, perlindungan hukum ada dua: preventif sebelum keputusan berlaku, dan represif sesudahnya."
+    },
+    {
+     "sub": "Di kasus ini, perlindungan preventif kosong. Maka kami membangunnya langsung di dalam Mobile JKN.",
+     "tts": "Di kasus ini, perlindungan preventif kosong. Maka kami membangunnya langsung di dalam Mobail je ka en."
+    },
+    {
+     "sub": "Kewajiban memberi tahu bersandar pada UU Administrasi Pemerintahan, PP 71/2019, dan UU PDP.",
+     "tts": "Kewajiban memberi tahu bersandar pada Undang-Undang Administrasi Pemerintahan, pe pe tujuh puluh satu tahun dua ribu sembilan belas, dan Undang-Undang pe de pe."
+    }
+   ]
+  },
+  {
+   "nama": "Unsur 1: Notifikasi H-30",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Unsur pertama: notifikasi aktif paling lambat 30 hari sebelum penonaktifan. Informasi tidak lagi ditarik, tetapi didorong ke peserta.",
+     "tts": "Unsur pertama: notifikasi aktif, paling lambat tiga puluh hari sebelum penonaktifan. Informasi tidak lagi ditarik, tetapi didorong ke peserta."
+    },
+    {
+     "sub": "Isinya: alasan penonaktifan, data dasar pemeringkatan, dan cara mengajukan koreksi atau keberatan.",
+     "tts": "Isinya: alasan penonaktifan, data dasar pemeringkatan, dan cara mengajukan koreksi atau keberatan."
+    },
+    {
+     "sub": "Ini sejalan dengan Pasal 94 ayat (2) PP 33/2026 tentang penjelasan keputusan otomatis.",
+     "tts": "Ini sejalan dengan Pasal sembilan puluh empat ayat dua, pe pe tiga puluh tiga tahun dua ribu dua puluh enam, tentang penjelasan keputusan otomatis."
+    }
+   ]
+  },
+  {
+   "nama": "Unsur 2: Kanal alternatif",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Unsur kedua: kanal alternatif. Pengguna Mobile JKN baru sekitar 22,6 persen dari seluruh peserta.",
+     "tts": "Unsur kedua: kanal alternatif. Pengguna Mobail je ka en baru sekitar dua puluh dua koma enam persen dari seluruh peserta."
+    },
+    {
+     "sub": "Maka notifikasi digital wajib disertai SMS dan surat melalui desa atau kelurahan, demi perlakuan khusus bagi kelompok rentan.",
+     "tts": "Maka notifikasi digital wajib disertai es em es, dan surat melalui desa atau kelurahan, demi perlakuan khusus bagi kelompok rentan."
+    }
+   ]
+  },
+  {
+   "nama": "Unsur 3: Pengecualian katastropik",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Unsur ketiga: pengecualian otomatis dan masa tenggang bagi pasien katastropik, seperti cuci darah dan kemoterapi.",
+     "tts": "Unsur ketiga: pengecualian otomatis dan masa tenggang bagi pasien katastropik, seperti cuci darah dan kemoterapi."
+    },
+    {
+     "sub": "Data klaim BPJS dipertukarkan dengan Kemensos dan Kemenkes melalui Sistem Penghubung Layanan Pemerintah.",
+     "tts": "Data klaim be pe je es dipertukarkan dengan Kemensos dan Kemenkes, melalui Sistem Penghubung Layanan Pemerintah."
+    },
+    {
+     "sub": "Prinsipnya: layani dahulu, verifikasi kemudian.",
+     "tts": "Prinsipnya: layani dahulu, verifikasi kemudian."
+    }
+   ]
+  },
+  {
+   "nama": "Unsur 4-5: Manusia & audit",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Unsur keempat: peninjauan oleh manusia atas keberatan peserta, agar keputusan tidak hanya bergantung pada pemrofilan.",
+     "tts": "Unsur keempat: peninjauan oleh manusia atas keberatan peserta, agar keputusan tidak hanya bergantung pada pemrofilan."
+    },
+    {
+     "sub": "Unsur kelima: riwayat status dan rekam jejak audit di Mobile JKN, sesuai Pasal 22 PP 71/2019.",
+     "tts": "Unsur kelima: riwayat status dan rekam jejak audit di Mobail je ka en, sesuai Pasal dua puluh dua pe pe tujuh puluh satu tahun dua ribu sembilan belas."
+    },
+    {
+     "sub": "Tercatat kapan status berubah, atas dasar data apa, dan oleh lembaga mana.",
+     "tts": "Tercatat kapan status berubah, atas dasar data apa, dan oleh lembaga mana."
+    }
+   ]
+  },
+  {
+   "nama": "Jalur pemulihan hak",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Jika hak terlanjur hilang, pemulihan dimulai dari reaktivasi: otomatis bagi pasien katastropik, tanpa permohonan.",
+     "tts": "Jika hak terlanjur hilang, pemulihan dimulai dari reaktivasi: otomatis bagi pasien katastropik, tanpa permohonan."
+    },
+    {
+     "sub": "Peserta lain mengajukan koreksi lewat Mobile JKN, dengan tenggat dihitung sejak notifikasi diterima.",
+     "tts": "Peserta lain mengajukan koreksi lewat Mobail je ka en, dengan tenggat dihitung sejak notifikasi diterima."
+    },
+    {
+     "sub": "Lalu keberatan administratif dalam 21 hari kerja, banding, dan keberatan atas keputusan otomatis menurut Pasal 10 UU PDP.",
+     "tts": "Lalu keberatan administratif dalam dua puluh satu hari kerja, banding, dan keberatan atas keputusan otomatis menurut Pasal sepuluh Undang-Undang pe de pe."
+    },
+    {
+     "sub": "Di luar instansi, ada Ombudsman RI dan Komisi Informasi.",
+     "tts": "Di luar instansi, ada Ombudsman er i, dan Komisi Informasi."
+    },
+    {
+     "sub": "Terakhir, litigasi: gugatan ke PTUN, ganti rugi menurut UU PDP, gugatan kelompok, hingga uji materiil ke Mahkamah Agung.",
+     "tts": "Terakhir, litigasi: gugatan ke pe te u en, ganti rugi menurut Undang-Undang pe de pe, gugatan kelompok, hingga uji materiil ke Mahkamah Agung."
+    },
+    {
+     "sub": "Di setiap jalur, rekam jejak audit menjadi alat bukti utama.",
+     "tts": "Di setiap jalur, rekam jejak audit menjadi alat bukti utama."
+    }
+   ]
+  },
+  {
+   "nama": "Rekomendasi",
+   "durasi": 8,
+   "cue": [
+    {
+     "sub": "Empat rekomendasi kami:",
+     "tts": "Empat rekomendasi kami:"
+    },
+    {
+     "sub": "Mensos merevisi Permensos 3/2026. Kemensos, Kemenkes, dan BPJS membuat perjanjian pengendali data bersama.",
+     "tts": "Mensos merevisi Permensos nomor tiga. Kemensos, Kemenkes, dan be pe je es membuat perjanjian pengendali data bersama."
+    },
+    {
+     "sub": "BPJS melengkapi fitur Mobile JKN, dan pemerintah segera membentuk lembaga pelindungan data pribadi yang independen.",
+     "tts": "Be pe je es melengkapi fitur Mobail je ka en, dan pemerintah segera membentuk lembaga pelindungan data pribadi yang independen."
+    }
+   ]
+  },
+  {
+   "nama": "Penutup",
+   "durasi": 14,
+   "cue": [
+    {
+     "sub": "Dari pasif menjadi proaktif: hak kesehatan warga harus dilindungi sebelum hilang, bukan sesudahnya.",
+     "tts": "Dari pasif menjadi proaktif: hak kesehatan warga harus dilindungi sebelum hilang, bukan sesudahnya."
+    },
+    {
+     "sub": "Pastikan PBI JK-mu aktif, demi akses kesehatan yang terjamin.",
+     "tts": "Pastikan pe be i je ka-mu aktif, demi akses kesehatan yang terjamin."
+    }
+   ]
+  }
+ ]
+}
